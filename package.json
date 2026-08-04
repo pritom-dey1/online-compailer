@@ -1,0 +1,26 @@
+{
+  "name": "online-compiler-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Modern Programiz-inspired Online Compiler SaaS",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev --workspace=apps/server",
+    "dev:web": "npm run dev --workspace=apps/web",
+    "build:server": "npm run build --workspace=apps/server",
+    "build:web": "npm run build --workspace=apps/web",
+    "lint": "npm run lint --workspace=apps/web && npm run lint --workspace=apps/server"
+  },
+  "keywords": [
+    "compiler",
+    "nextjs",
+    "express",
+    "monaco-editor",
+    "piston-api",
+    "supabase"
+  ],
+  "author": "",
+  "license": "MIT"
+}
