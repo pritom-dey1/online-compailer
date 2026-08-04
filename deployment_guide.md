@@ -1,92 +1,97 @@
-# Online Compiler Deployment Guide (Public Production)
+# 🚀 Deployment Guide (Production)
 
-This guide provides step-by-step instructions for deploying your Programiz-inspired Online Compiler so users across the internet can access and execute code.
+## Architecture
 
----
-
-## 🎯 Architecture Overview
-
-```text
-[ Users Browser ]
-       │
-       ▼
-┌──────────────┐       HTTP POST       ┌──────────────┐       Docker / API       ┌────────────────┐
-│ Vercel (Web) │ ────────────────────> │ Render/VPS   │ ───────────────────────> │ Piston Engine  │
-│ (Next.js 16) │ <──────────────────── │ (Express API)│ <─────────────────────── │ (Code Execution)│
-└──────────────┘      JSON Output      └──────────────┘       Execution Result   └────────────────┘
+```
+Users Browser
+     ↓
+Vercel (Next.js Frontend)
+     ↓  supabase.functions.invoke('execute')
+Supabase Edge Function  ← JDoodle API key stored securely as Supabase Secret
+     ↓  POST https://api.jdoodle.com/v1/execute
+JDoodle API (Code Execution Engine)
+     ↓
+Output returned to browser
 ```
 
 ---
 
-## 🚀 Option 1: Render / Railway + Vercel (Recommended & Free Tier Friendly)
+## Step 1 — Get JDoodle API Credentials (Free)
 
-### Step 1: Deploy Backend to Render.com / Railway.app
-1. Push your project repository to **GitHub**.
-2. Go to [Render.com](https://render.com) and create a **Web Service**.
-3. Select your repository and configure:
-   - **Root Directory**: `apps/server`
-   - **Build Command**: `npm install && npm run build`
-   - **Start Command**: `npm run start`
-   - **Environment Variables**:
-     - `PORT`: `5000`
-     - `NODE_ENV`: `production`
-     - `CLIENT_URL`: `https://your-vercel-app.vercel.app`
-     - `PISTON_API_URL`: `https://emkc.org/api/v2/piston` (or your Piston Docker URL)
-4. Once deployed, copy your backend URL (e.g., `https://compiler-backend.onrender.com`).
+1. Go to **[https://www.jdoodle.com/compiler-api](https://www.jdoodle.com/compiler-api)**
+2. Sign up for a free account.
+3. After login, go to **My Account → API Credentials**.
+4. Copy your `Client ID` and `Client Secret`.
 
-### Step 2: Deploy Frontend to Vercel
-1. Go to [Vercel.com](https://vercel.com) and click **Add New Project**.
-2. Import your GitHub repository.
-3. In project settings:
-   - **Framework Preset**: `Next.js`
-   - **Root Directory**: `apps/web`
-   - **Environment Variables**:
-     - `NEXT_PUBLIC_API_URL`: `https://compiler-backend.onrender.com/api`
-4. Click **Deploy**. Your compiler frontend will be live on `https://your-compiler.vercel.app`!
+> Free tier gives you **200 code executions/day**.
 
 ---
 
-## ⚡ Option 2: Request Piston Public API Whitelist (100% Free)
+## Step 2 — Create a Supabase Project
 
-If your app is non-commercial/educational:
-1. Join the EngineerMan Discord server: [https://github.com/engineer-man/piston#public-api](https://github.com/engineer-man/piston#public-api)
-2. Submit your deployed backend domain / IP address for whitelisting.
-3. Once approved, the official Piston API will execute Python, JS, TS, C, C++, Java seamlessly worldwide!
+1. Go to **[https://supabase.com](https://supabase.com)** and sign up.
+2. Create a new project (any name, e.g., `compilify`).
+3. From **Project Settings → API**, copy:
+   - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
+   - `anon public key` → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 
 ---
 
-## 🐳 Option 3: Self-Hosting Piston Engine via Docker (Production Grade)
+## Step 3 — Deploy the Supabase Edge Function
 
-If you deploy your backend on a $5/mo VPS (DigitalOcean / Hetzner / AWS EC2), run Piston in Docker with 1 command:
+Install Supabase CLI if you don't have it:
 
 ```bash
-docker run -d \
-  --name piston_engine \
-  -p 2000:2000 \
-  --privileged \
-  ghcr.io/engineer-man/piston
+npm install -g supabase
 ```
 
-Then set your backend environment variable in `.env`:
-```env
-PISTON_API_URL=http://localhost:2000/api/v2
+Login and link your project:
+
+```bash
+supabase login
+supabase link --project-ref your-project-ref
 ```
+
+Set your JDoodle secrets (replace with your actual values):
+
+```bash
+supabase secrets set JDOODLE_CLIENT_ID=your-client-id
+supabase secrets set JDOODLE_CLIENT_SECRET=your-client-secret
+```
+
+Deploy the Edge Function:
+
+```bash
+supabase functions deploy execute --project-ref your-project-ref
+```
+
+> Your Edge Function will be live at:
+> `https://your-project-ref.supabase.co/functions/v1/execute`
 
 ---
 
-## 📁 Environment Variables Checklist
+## Step 4 — Deploy Frontend to Vercel
 
-### Frontend (`apps/web/.env.local` or Vercel Environment Variables)
-```env
-NEXT_PUBLIC_API_URL=https://your-backend-api-domain.com/api
-NEXT_PUBLIC_SUPABASE_URL=https://your-supabase-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
-```
+1. Push your project to **GitHub**.
+2. Go to **[https://vercel.com](https://vercel.com)** → Add New Project → Import your repo.
+3. In project settings:
+   - **Framework**: `Next.js`
+   - **Root Directory**: `apps/web`
+4. Add these **Environment Variables** in Vercel:
 
-### Backend (`apps/server/.env` or Render Environment Variables)
-```env
-PORT=5000
-NODE_ENV=production
-CLIENT_URL=https://your-frontend-domain.vercel.app
-PISTON_API_URL=https://emkc.org/api/v2/piston
-```
+   | Key | Value |
+   |-----|-------|
+   | `NEXT_PUBLIC_SUPABASE_URL` | `https://your-project.supabase.co` |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `your-anon-key` |
+
+5. Click **Deploy**. ✅
+
+---
+
+## ✅ Done!
+
+Your Online Compiler is now live at `https://your-app.vercel.app` powered by:
+
+- 🎨 **Vercel** — Next.js frontend
+- ⚙️ **Supabase Edge Function** — Secure backend proxy (no Express needed)
+- ⚡ **JDoodle API** — Cloud code execution for Python, JS, TS, C, C++, Java

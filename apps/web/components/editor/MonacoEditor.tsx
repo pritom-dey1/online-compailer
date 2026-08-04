@@ -39,7 +39,7 @@ export const MonacoEditor: React.FC = () => {
 
     try {
       const response = await executeCode({
-        language: state.currentLanguage.pistonLanguage,
+        language: state.currentLanguage.jdoodleLanguage,
         version: state.currentLanguage.version,
         code: codeToRun,
       });
