@@ -1,7 +1,15 @@
 'use client';
 
 import React from 'react';
-import { Play, RotateCcw, Trash2, Code2, Moon, Sparkles } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Play,
+  RotateCcw,
+  Trash2,
+  Code2,
+  Moon,
+  Loader2,
+} from 'lucide-react';
 import { useCompilerStore } from '@/store/useCompilerStore';
 import { executeCode } from '@/services/api';
 
@@ -45,88 +53,172 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="h-16 bg-dark-sidebar border-b border-dark-border px-4 flex items-center justify-between select-none z-20">
-      {/* Left: Logo & Title */}
+    <header
+      className="h-14 glass-strong px-5 flex items-center justify-between select-none z-20 relative"
+      style={{
+        borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
+      }}
+      role="banner"
+    >
+      {/* ── Left: Logo & Title ─────────────────────── */}
       <div className="flex items-center space-x-3">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-400 flex items-center justify-center shadow-lg brand-glow">
-          <Code2 className="w-6 h-6 text-white" />
-        </div>
-        <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="font-bold text-lg text-white tracking-wide">Compilify</h1>
-            <span className="text-[10px] uppercase font-semibold tracking-widest bg-brand-500/20 text-brand-400 border border-brand-500/30 px-2 py-0.5 rounded-full">
-              IDE V1
-            </span>
-          </div>
-          <p className="text-xs text-gray-400">Programiz-Inspired Execution Engine</p>
+        {/* Logo */}
+        <motion.div
+          whileHover={{ scale: 1.05 }}
+          className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center shadow-glow-blue"
+        >
+          <Code2 className="w-5 h-5 text-white" />
+        </motion.div>
+
+        {/* Title & Version */}
+        <div className="flex items-center space-x-2.5">
+          <h1 className="font-bold text-base text-text-primary tracking-tight">
+            Compilify
+          </h1>
+          <span className="text-2xs font-semibold tracking-wider uppercase bg-brand-500/10 text-brand-400 border border-brand-500/15 px-2 py-0.5 rounded-full">
+            IDE v1.0
+          </span>
         </div>
       </div>
 
-      {/* Center: Current Language Indicator */}
-      <div className="hidden md:flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-dark-card border border-dark-border">
+      {/* ── Center: Language Chip ──────────────────── */}
+      <motion.div
+        key={currentLanguage.id}
+        initial={{ opacity: 0, y: -4 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        className="hidden md:flex items-center space-x-2.5 px-3.5 py-1.5 rounded-xl bg-surface-3/60 border border-white/[0.06] hover:border-white/[0.10] transition-colors duration-150"
+        aria-label={`Current language: ${currentLanguage.name}`}
+      >
         <span
-          className="w-2.5 h-2.5 rounded-full"
-          style={{ backgroundColor: currentLanguage.color }}
+          className="w-2 h-2 rounded-full ring-2 ring-offset-1 ring-offset-surface-3"
+          style={{
+            backgroundColor: currentLanguage.color,
+            boxShadow: `0 0 6px ${currentLanguage.color}50`,
+          }}
+          aria-hidden="true"
         />
-        <span className="text-sm font-medium text-gray-200">
+        <span className="text-sm font-medium text-text-primary">
           {currentLanguage.name}
         </span>
-        <span className="text-xs text-gray-400 font-mono">
+        <span className="text-2xs text-text-muted font-mono">
           v{currentLanguage.version}
         </span>
-      </div>
+      </motion.div>
 
-      {/* Right: Actions (Run, Clear, Reset, Theme) */}
-      <div className="flex items-center space-x-3">
-        {/* Reset Starter Code */}
-        <button
+      {/* ── Right: Actions ─────────────────────────── */}
+      <div className="flex items-center space-x-1.5">
+        {/* Reset Code */}
+        <NavIconButton
           onClick={resetCode}
-          title="Reset starter code"
-          className="p-2 text-gray-400 hover:text-white hover:bg-dark-card rounded-lg transition-colors border border-transparent hover:border-dark-border"
-        >
-          <RotateCcw className="w-4 h-4" />
-        </button>
+          label="Reset starter code"
+          icon={<RotateCcw className="w-4 h-4" />}
+        />
 
-        {/* Clear Console Output */}
-        <button
+        {/* Clear Output */}
+        <NavIconButton
           onClick={clearOutput}
-          title="Clear console output"
-          className="p-2 text-gray-400 hover:text-white hover:bg-dark-card rounded-lg transition-colors border border-transparent hover:border-dark-border"
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
+          label="Clear console output"
+          icon={<Trash2 className="w-4 h-4" />}
+        />
 
-        {/* Theme Toggle (Placeholder) */}
-        <div className="p-2 text-gray-400 hover:text-white hover:bg-dark-card rounded-lg border border-transparent cursor-pointer">
-          <Moon className="w-4 h-4 text-brand-400" />
-        </div>
+        {/* Theme Toggle */}
+        <NavIconButton
+          label="Toggle theme"
+          icon={<Moon className="w-4 h-4 text-brand-400" />}
+        />
 
-        {/* Run Button */}
-        <button
+        {/* Separator */}
+        <div
+          className="h-5 mx-1.5"
+          style={{
+            width: '1px',
+            background: 'rgba(255, 255, 255, 0.06)',
+          }}
+          aria-hidden="true"
+        />
+
+        {/* ── Run Button (Primary CTA) ──────────── */}
+        <motion.button
           onClick={handleRunCode}
           disabled={isExecuting}
-          className={`flex items-center space-x-2 px-5 py-2 rounded-lg font-semibold text-sm transition-all duration-200 shadow-md ${
-            isExecuting
-              ? 'bg-brand-700 opacity-75 cursor-not-allowed text-white'
-              : 'bg-brand-500 hover:bg-brand-600 text-white brand-glow active:scale-95'
-          }`}
+          whileHover={!isExecuting ? { scale: 1.03 } : {}}
+          whileTap={!isExecuting ? { scale: 0.97 } : {}}
+          aria-label={isExecuting ? 'Code is running' : 'Run code (Ctrl+Enter)'}
+          className={`
+            relative flex items-center space-x-2 px-5 py-2 rounded-xl
+            font-semibold text-sm transition-all duration-200
+            overflow-hidden
+            ${isExecuting
+              ? 'bg-brand-600/60 cursor-not-allowed text-white/70'
+              : 'bg-gradient-to-r from-brand-600 to-brand-500 text-white brand-glow hover:brand-glow-lg active:shadow-none'
+            }
+          `}
         >
-          {isExecuting ? (
-            <>
-              <Sparkles className="w-4 h-4 animate-spin" />
-              <span>Running...</span>
-            </>
-          ) : (
-            <>
-              <Play className="w-4 h-4 fill-current" />
-              <span>Run Code</span>
-              <kbd className="hidden sm:inline-block ml-1.5 px-1.5 py-0.5 text-[10px] font-mono bg-brand-700/60 rounded text-brand-100 border border-brand-400/30">
-                Ctrl + Enter
-              </kbd>
-            </>
+          {/* Shimmer overlay when executing */}
+          {isExecuting && (
+            <div
+              className="absolute inset-0 shimmer"
+              aria-hidden="true"
+            />
           )}
-        </button>
+
+          <AnimatePresence mode="wait" initial={false}>
+            {isExecuting ? (
+              <motion.div
+                key="executing"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                transition={{ duration: 0.15 }}
+                className="flex items-center space-x-2 relative z-10"
+              >
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Running...</span>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="idle"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8 }}
+                transition={{ duration: 0.15 }}
+                className="flex items-center space-x-2 relative z-10"
+              >
+                <Play className="w-4 h-4 fill-current" />
+                <span>Run Code</span>
+                <kbd className="hidden sm:inline-block ml-1 px-1.5 py-0.5 text-2xs font-mono bg-white/10 rounded-md text-white/70 border border-white/[0.08]">
+                  ⌃↵
+                </kbd>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.button>
       </div>
     </header>
   );
 };
+
+/* ─── Nav Icon Button ──────────────────────────────── */
+interface NavIconButtonProps {
+  icon: React.ReactNode;
+  label: string;
+  onClick?: () => void;
+}
+
+const NavIconButton: React.FC<NavIconButtonProps> = ({
+  icon,
+  label,
+  onClick,
+}) => (
+  <motion.button
+    whileHover={{ scale: 1.08 }}
+    whileTap={{ scale: 0.92 }}
+    onClick={onClick}
+    title={label}
+    aria-label={label}
+    className="p-2 text-text-muted hover:text-text-secondary hover:bg-white/[0.04] rounded-xl transition-colors duration-150"
+  >
+    {icon}
+  </motion.button>
+);
