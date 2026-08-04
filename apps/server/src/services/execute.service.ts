@@ -1,7 +1,14 @@
 import axios from 'axios';
+import { exec } from 'child_process';
+import { promisify } from 'util';
+import path from 'path';
+import fs from 'fs/promises';
+import os from 'os';
 import { ENV } from '../config/env';
 import { ExecuteRequest, ExecuteResponse, PistonExecuteResponse } from '@shared/types/compiler';
 import { SUPPORTED_LANGUAGES } from '@shared/constants/languages';
+
+const execAsync = promisify(exec);
 
 export class ExecuteService {
   public static async executeCode(payload: ExecuteRequest): Promise<ExecuteResponse> {
@@ -28,21 +35,20 @@ export class ExecuteService {
     const version = payload.version || langConfig.version;
     const filename = `main.${langConfig.extension}`;
 
-    // 2. Prepare Piston Request Body
-    const pistonBody = {
-      language: pistonLanguage,
-      version: version,
-      files: [
-        {
-          name: filename,
-          content: payload.code
-        }
-      ],
-      stdin: payload.stdin || ''
-    };
-
+    // 2. Try Piston API Execution
     try {
-      // 3. Call Piston API endpoint with timeout
+      const pistonBody = {
+        language: pistonLanguage,
+        version: version,
+        files: [
+          {
+            name: filename,
+            content: payload.code
+          }
+        ],
+        stdin: payload.stdin || ''
+      };
+
       const response = await axios.post<PistonExecuteResponse>(
         `${ENV.PISTON_API_URL}/execute`,
         pistonBody,
@@ -55,7 +61,7 @@ export class ExecuteService {
       const executionDuration = Date.now() - startTime;
       const data = response.data;
 
-      // Check compile phase output first (for languages like C, C++, Java)
+      // Check compile phase output
       const compileErr = data.compile?.stderr || (data.compile?.code !== 0 ? data.compile?.output : '');
       const compileOut = data.compile?.stdout || '';
 
@@ -76,31 +82,33 @@ export class ExecuteService {
       };
 
     } catch (error: any) {
-      const executionDuration = Date.now() - startTime;
+      // If Piston API returned an error or is whitelist-only, check for local fallback runner
+      const isWhitelistError = axios.isAxiosError(error) && 
+        (error.response?.data?.message?.includes('whitelist') || error.response?.status === 422 || error.response?.status === 403);
 
-      if (axios.isAxiosError(error)) {
-        if (error.code === 'ECONNABORTED') {
+      if (isWhitelistError || error.code === 'ECONNABORTED' || error.code === 'ECONNREFUSED' || error.code === 'ENOTFOUND') {
+        console.warn(`[ExecuteService] Piston API unavailable/restricted. Attempting local runner for ${langConfig.id}...`);
+        
+        try {
+          return await this.executeLocalFallback(langConfig.id, payload.code, startTime);
+        } catch (fallbackError: any) {
+          const executionDuration = Date.now() - startTime;
+          const apiMsg = axios.isAxiosError(error)
+            ? (error.response?.data?.message || error.message)
+            : 'Piston API unreachable';
+
           return {
             success: false,
             stdout: '',
-            stderr: 'Execution timed out. Maximum limit is 10 seconds.',
-            output: 'Execution timed out. Maximum limit is 10 seconds.',
+            stderr: `Piston Engine Notice: ${apiMsg}\n\nNote: Local system runner reported: ${fallbackError.message}`,
+            output: `Piston Engine Notice: ${apiMsg}\n\nNote: Local system runner reported: ${fallbackError.message}`,
             executionTime: executionDuration,
-            error: 'Request Timeout'
+            error: apiMsg
           };
         }
-
-        const apiMsg = error.response?.data?.message || error.message;
-        return {
-          success: false,
-          stdout: '',
-          stderr: `Piston Execution Engine Error: ${apiMsg}`,
-          output: `Piston Execution Engine Error: ${apiMsg}`,
-          executionTime: executionDuration,
-          error: apiMsg
-        };
       }
 
+      const executionDuration = Date.now() - startTime;
       return {
         success: false,
         stdout: '',
@@ -109,6 +117,134 @@ export class ExecuteService {
         executionTime: executionDuration,
         error: error.message || 'Unknown execution failure'
       };
+    }
+  }
+
+  /**
+   * Local execution fallback for development environments when Piston API is restricted
+   */
+  private static async executeLocalFallback(
+    langId: string,
+    code: string,
+    startTime: number
+  ): Promise<ExecuteResponse> {
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'compiler-'));
+    const isWin = os.platform() === 'win32';
+    
+    try {
+      // 1. JavaScript & TypeScript
+      if (langId === 'javascript' || langId === 'typescript') {
+        const filePath = path.join(tmpDir, 'main.js');
+        await fs.writeFile(filePath, code);
+        const { stdout, stderr } = await execAsync(`node "${filePath}"`, { timeout: 8000 });
+        const duration = Date.now() - startTime;
+        
+        return {
+          success: true,
+          stdout: stdout.trim(),
+          stderr: stderr.trim(),
+          output: (stdout + stderr).trim(),
+          executionTime: duration,
+          exitCode: 0,
+          status: 'Success (Local Runner)'
+        };
+      }
+
+      // 2. Python
+      if (langId === 'python') {
+        const filePath = path.join(tmpDir, 'main.py');
+        await fs.writeFile(filePath, code);
+        const pythonCmd = isWin ? 'python' : 'python3';
+        const { stdout, stderr } = await execAsync(`${pythonCmd} "${filePath}"`, { timeout: 8000 });
+        const duration = Date.now() - startTime;
+        
+        return {
+          success: true,
+          stdout: stdout.trim(),
+          stderr: stderr.trim(),
+          output: (stdout + stderr).trim(),
+          executionTime: duration,
+          exitCode: 0,
+          status: 'Success (Local Runner)'
+        };
+      }
+
+      // 3. C (using GCC)
+      if (langId === 'c') {
+        const srcPath = path.join(tmpDir, 'main.c');
+        const exePath = path.join(tmpDir, isWin ? 'main.exe' : 'main');
+        await fs.writeFile(srcPath, code);
+
+        // Compile
+        try {
+          await execAsync(`gcc "${srcPath}" -o "${exePath}"`, { timeout: 8000 });
+        } catch (compileErr: any) {
+          const duration = Date.now() - startTime;
+          return {
+            success: false,
+            stdout: '',
+            stderr: compileErr.stderr || compileErr.message,
+            output: compileErr.stderr || compileErr.message,
+            executionTime: duration,
+            exitCode: 1,
+            status: 'Compilation Error'
+          };
+        }
+
+        // Run compiled binary
+        const { stdout, stderr } = await execAsync(`"${exePath}"`, { timeout: 8000 });
+        const duration = Date.now() - startTime;
+        return {
+          success: true,
+          stdout: stdout.trim(),
+          stderr: stderr.trim(),
+          output: (stdout + stderr).trim(),
+          executionTime: duration,
+          exitCode: 0,
+          status: 'Success (Local Runner)'
+        };
+      }
+
+      // 4. C++ (using G++)
+      if (langId === 'cpp') {
+        const srcPath = path.join(tmpDir, 'main.cpp');
+        const exePath = path.join(tmpDir, isWin ? 'main.exe' : 'main');
+        await fs.writeFile(srcPath, code);
+
+        // Compile
+        try {
+          await execAsync(`g++ "${srcPath}" -o "${exePath}"`, { timeout: 8000 });
+        } catch (compileErr: any) {
+          const duration = Date.now() - startTime;
+          return {
+            success: false,
+            stdout: '',
+            stderr: compileErr.stderr || compileErr.message,
+            output: compileErr.stderr || compileErr.message,
+            executionTime: duration,
+            exitCode: 1,
+            status: 'Compilation Error'
+          };
+        }
+
+        // Run compiled binary
+        const { stdout, stderr } = await execAsync(`"${exePath}"`, { timeout: 8000 });
+        const duration = Date.now() - startTime;
+        return {
+          success: true,
+          stdout: stdout.trim(),
+          stderr: stderr.trim(),
+          output: (stdout + stderr).trim(),
+          executionTime: duration,
+          exitCode: 0,
+          status: 'Success (Local Runner)'
+        };
+      }
+
+      throw new Error(`Java binary ('javac') is not pre-installed on this server. Please install JDK or configure a self-hosted Piston URL in PISTON_API_URL.`);
+
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
     }
   }
 }

@@ -1,12 +1,12 @@
 export interface LanguageConfig {
   id: string;
   name: string;
-  pistonLanguage: string;
+  jdoodleLanguage: string;
   version: string;
   monacoLanguage: string;
   extension: string;
   starterCode: string;
-  icon: string; // Lucide icon name or badge text
+  icon: string;
   color: string;
 }
 
@@ -28,21 +28,12 @@ export interface ExecuteResponse {
   error?: string;
 }
 
-export interface PistonExecuteResponse {
-  language: string;
-  version: string;
-  run: {
-    stdout: string;
-    stderr: string;
-    code: number;
-    signal: string | null;
-    output: string;
-  };
-  compile?: {
-    stdout: string;
-    stderr: string;
-    code: number;
-    signal: string | null;
-    output: string;
-  };
+// JDoodle API response format
+export interface JDoodleResponse {
+  output: string;
+  statusCode: number;
+  memory: string;
+  cpuTime: string;
+  compilationStatus?: string;
+  error?: string;
 }

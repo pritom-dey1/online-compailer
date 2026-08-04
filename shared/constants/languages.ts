@@ -1,11 +1,13 @@
 import { LanguageConfig } from '../types/compiler';
 
+// JDoodle language IDs & version indices:
+// https://www.jdoodle.com/compiler-api
 export const SUPPORTED_LANGUAGES: LanguageConfig[] = [
   {
     id: 'python',
     name: 'Python',
-    pistonLanguage: 'python',
-    version: '3.10.0',
+    jdoodleLanguage: 'python3',
+    version: '4',           // Python 3.9.7
     monacoLanguage: 'python',
     extension: 'py',
     icon: 'Py',
@@ -19,7 +21,6 @@ def greet(name: str) -> str:
 def main():
     print(greet("Programmer"))
     
-    # Calculate sum of numbers 1 to 5
     numbers = [1, 2, 3, 4, 5]
     total = sum(numbers)
     print(f"Sum of {numbers} is {total}")
@@ -31,8 +32,8 @@ if __name__ == "__main__":
   {
     id: 'javascript',
     name: 'JavaScript',
-    pistonLanguage: 'javascript',
-    version: '18.15.0',
+    jdoodleLanguage: 'nodejs',
+    version: '4',           // Node.js 17.1.0
     monacoLanguage: 'javascript',
     extension: 'js',
     icon: 'JS',
@@ -58,8 +59,8 @@ main();
   {
     id: 'typescript',
     name: 'TypeScript',
-    pistonLanguage: 'typescript',
-    version: '5.0.3',
+    jdoodleLanguage: 'typescript',
+    version: '1',           // TypeScript 4.2.3
     monacoLanguage: 'typescript',
     extension: 'ts',
     icon: 'TS',
@@ -89,8 +90,8 @@ printUserInfo(currentUser);
   {
     id: 'c',
     name: 'C',
-    pistonLanguage: 'c',
-    version: '10.2.0',
+    jdoodleLanguage: 'c',
+    version: '5',           // GCC 11.1.0
     monacoLanguage: 'c',
     extension: 'c',
     icon: 'C',
@@ -115,8 +116,8 @@ int main() {
   {
     id: 'cpp',
     name: 'C++',
-    pistonLanguage: 'cpp',
-    version: '10.2.0',
+    jdoodleLanguage: 'cpp17',
+    version: '1',           // GCC 11.1.0 (C++17)
     monacoLanguage: 'cpp',
     extension: 'cpp',
     icon: 'C++',
@@ -142,8 +143,8 @@ int main() {
   {
     id: 'java',
     name: 'Java',
-    pistonLanguage: 'java',
-    version: '15.0.2',
+    jdoodleLanguage: 'java',
+    version: '4',           // JDK 17.0.1
     monacoLanguage: 'java',
     extension: 'java',
     icon: 'Java',
