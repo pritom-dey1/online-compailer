@@ -24,7 +24,7 @@ export const Navbar: React.FC = () => {
 
     try {
       const response = await executeCode({
-        language: currentLanguage.pistonLanguage,
+        language: currentLanguage.jdoodleLanguage,
         version: currentLanguage.version,
         code: codeToRun,
       });
