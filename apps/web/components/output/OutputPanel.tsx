@@ -11,13 +11,14 @@ import {
   Copy,
   Check,
   Loader2,
-  PlayCircle,
+  FileText,
 } from 'lucide-react';
 import { useCompilerStore } from '@/store/useCompilerStore';
 
 export const OutputPanel: React.FC = () => {
-  const { output, isExecuting, clearOutput } = useCompilerStore();
+  const { output, stdin, setStdin, isExecuting, clearOutput } = useCompilerStore();
   const [copied, setCopied] = useState(false);
+  const [activeTab, setActiveTab] = useState<'output' | 'input'>('output');
 
   const handleCopy = () => {
     if (!output) return;
@@ -41,11 +42,35 @@ export const OutputPanel: React.FC = () => {
         role="toolbar"
         aria-label="Output console toolbar"
       >
-        {/* Left: Title + Status */}
+        {/* Left: Tab Switcher (Output | Input) + Status */}
         <div className="flex items-center space-x-3">
-          <div className="flex items-center space-x-1.5 font-semibold text-text-secondary">
-            <Terminal className="w-3.5 h-3.5 text-brand-400" />
-            <span>Console</span>
+          <div className="flex items-center p-0.5 rounded-lg bg-surface-3/50 border border-white/[0.04]">
+            <button
+              onClick={() => setActiveTab('output')}
+              className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-md transition-all duration-150 font-medium text-2xs ${
+                activeTab === 'output'
+                  ? 'bg-surface-4 text-text-primary shadow-sm'
+                  : 'text-text-muted hover:text-text-secondary'
+              }`}
+            >
+              <Terminal className="w-3 h-3 text-brand-400" />
+              <span>Console</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('input')}
+              className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-md transition-all duration-150 font-medium text-2xs ${
+                activeTab === 'input'
+                  ? 'bg-surface-4 text-text-primary shadow-sm'
+                  : 'text-text-muted hover:text-text-secondary'
+              }`}
+            >
+              <FileText className="w-3 h-3 text-emerald-400" />
+              <span>Input (stdin)</span>
+              {stdin.trim() && (
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              )}
+            </button>
           </div>
 
           {/* Status Badge */}
@@ -152,14 +177,28 @@ export const OutputPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* ── Output Content ────────────────────────── */}
-      <div
-        className="flex-1 p-5 overflow-y-auto font-mono text-sm leading-relaxed"
-        role="log"
-        aria-label="Program output"
-        aria-live="polite"
-      >
-        <AnimatePresence mode="wait">
+      {/* ── Content Area ────────────────────────── */}
+      {activeTab === 'input' ? (
+        <div className="flex-1 p-4 flex flex-col space-y-2 font-mono text-sm">
+          <div className="flex items-center justify-between text-2xs font-sans text-text-muted">
+            <span className="font-medium text-text-secondary uppercase tracking-wider">Custom Input (stdin)</span>
+            <span className="text-text-disabled">Enter test cases / inputs for your program</span>
+          </div>
+          <textarea
+            value={stdin}
+            onChange={(e) => setStdin(e.target.value)}
+            placeholder="Type standard input values here (e.g., input values for scanf, cin, input(), Scanner, etc.)..."
+            className="flex-1 w-full p-3 bg-surface-2/60 border border-white/[0.06] rounded-xl text-text-primary placeholder:text-text-disabled font-mono text-sm resize-none focus:outline-none focus:border-brand-500/50 transition-colors"
+          />
+        </div>
+      ) : (
+        <div
+          className="flex-1 p-5 overflow-y-auto font-mono text-sm leading-relaxed"
+          role="log"
+          aria-label="Program output"
+          aria-live="polite"
+        >
+          <AnimatePresence mode="wait">
           {/* ── Executing State ──────────────── */}
           {isExecuting ? (
             <motion.div
@@ -267,6 +306,7 @@ export const OutputPanel: React.FC = () => {
           )}
         </AnimatePresence>
       </div>
+      )}
     </div>
   );
 };

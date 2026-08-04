@@ -16,7 +16,7 @@ export const SUPPORTED_LANGUAGES: LanguageConfig[] = [
 # Write code here and click Run or press Ctrl + Enter
 
 def greet(name: str) -> str:
-    return f"Hello, {name}! Welcome to Modern Online Compiler."
+    return f"Hello, {name}! Welcome to BSPI CodeLab."
 
 def main():
     print(greet("Programmer"))
@@ -42,7 +42,7 @@ if __name__ == "__main__":
 // Write code here and click Run or press Ctrl + Enter
 
 function greet(name) {
-    return \`Hello, \${name}! Welcome to Modern Online Compiler.\`;
+    return \`Hello, \${name}! Welcome to BSPI CodeLab.\`;
 }
 
 function main() {
@@ -102,7 +102,7 @@ printUserInfo(currentUser);
 #include <stdio.h>
 
 int main() {
-    printf("Hello, Programmer! Welcome to Modern Online Compiler.\\n");
+    printf("Hello, Programmer! Welcome to BSPI CodeLab.\\n");
     
     int a = 15;
     int b = 27;
@@ -130,7 +130,7 @@ int main() {
 #include <numeric>
 
 int main() {
-    std::cout << "Hello, Programmer! Welcome to Modern Online Compiler." << std::endl;
+    std::cout << "Hello, Programmer! Welcome to BSPI CodeLab." << std::endl;
     
     std::vector<int> numbers = {10, 20, 30, 40, 50};
     int sum = std::accumulate(numbers.begin(), numbers.end(), 0);
@@ -154,7 +154,7 @@ int main() {
 
 public class Main {
     public static void main(String[] args) {
-        System.out.println("Hello, Programmer! Welcome to Modern Online Compiler.");
+        System.out.println("Hello, Programmer! Welcome to BSPI CodeLab.");
         
         int[] numbers = {5, 10, 15, 20};
         int sum = 0;

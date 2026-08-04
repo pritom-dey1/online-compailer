@@ -3,10 +3,10 @@ import './globals.css';
 import Providers from './providers';
 
 export const metadata: Metadata = {
-  title: 'Compilify — Modern Online Code Compiler & IDE',
-  description: 'Write, compile, and run code in Python, JavaScript, TypeScript, C, C++, and Java. A modern, blazing-fast online IDE with real-time output.',
-  keywords: ['online compiler', 'code editor', 'IDE', 'Python', 'JavaScript', 'C++', 'Java'],
-  authors: [{ name: 'Compilify' }],
+  title: 'BSPI CodeLab — Modern Online Code Compiler & IDE',
+  description: 'Write, compile, and run code in Python, JavaScript, TypeScript, C, C++, and Java. A modern, blazing-fast online IDE powered by BSPI Computer Club.',
+  keywords: ['online compiler', 'code editor', 'IDE', 'Python', 'JavaScript', 'C++', 'Java', 'BSPI CodeLab', 'BSPI Computer Club'],
+  authors: [{ name: 'BSPI Computer Club' }],
 };
 
 export const viewport: Viewport = {

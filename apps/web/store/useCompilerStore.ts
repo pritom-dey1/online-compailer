@@ -7,6 +7,7 @@ interface CompilerStore {
   currentLanguage: LanguageConfig;
   codeMap: Record<string, string>; // Language ID -> Code string
   output: ExecuteResponse | null;
+  stdin: string;
   isExecuting: boolean;
   theme: 'vs-dark' | 'light';
 
@@ -16,6 +17,7 @@ interface CompilerStore {
   // Actions
   setLanguage: (language: LanguageConfig) => void;
   setCode: (code: string) => void;
+  setStdin: (stdin: string) => void;
   setOutput: (output: ExecuteResponse | null) => void;
   setIsExecuting: (isExecuting: boolean) => void;
   clearOutput: () => void;
@@ -33,6 +35,7 @@ export const useCompilerStore = create<CompilerStore>((set, get) => ({
   currentLanguage: DEFAULT_LANGUAGE,
   codeMap: initialCodeMap,
   output: null,
+  stdin: '',
   isExecuting: false,
   theme: 'vs-dark',
 
@@ -64,6 +67,10 @@ export const useCompilerStore = create<CompilerStore>((set, get) => ({
         [state.currentLanguage.id]: code,
       },
     }));
+  },
+
+  setStdin: (stdin: string) => {
+    set({ stdin });
   },
 
   setOutput: (output: ExecuteResponse | null) => {

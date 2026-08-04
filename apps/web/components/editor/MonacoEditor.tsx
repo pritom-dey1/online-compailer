@@ -44,6 +44,7 @@ export const MonacoEditor: React.FC = () => {
         language: state.currentLanguage.jdoodleLanguage,
         version: state.currentLanguage.version,
         code: codeToRun,
+        stdin: state.stdin,
       });
 
       state.setOutput(response);
@@ -121,8 +122,6 @@ export const MonacoEditor: React.FC = () => {
               main.{currentLanguage.extension}
             </motion.span>
           </AnimatePresence>
-          <span className="text-text-disabled">·</span>
-          <span className="text-text-disabled text-2xs">Monaco Editor</span>
         </div>
 
         <div className="flex items-center space-x-3 text-2xs text-text-muted">

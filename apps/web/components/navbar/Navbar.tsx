@@ -17,6 +17,7 @@ export const Navbar: React.FC = () => {
   const {
     currentLanguage,
     getCurrentCode,
+    stdin,
     isExecuting,
     setIsExecuting,
     setOutput,
@@ -35,6 +36,7 @@ export const Navbar: React.FC = () => {
         language: currentLanguage.jdoodleLanguage,
         version: currentLanguage.version,
         code: codeToRun,
+        stdin: stdin,
       });
 
       setOutput(response);
@@ -65,15 +67,16 @@ export const Navbar: React.FC = () => {
         {/* Logo */}
         <motion.div
           whileHover={{ scale: 1.05 }}
-          className="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 flex items-center justify-center shadow-glow-blue"
+          className="flex items-center justify-center cursor-pointer"
         >
-          <Code2 className="w-5 h-5 text-white" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="BSPI Computer Club Logo" className="h-14 w-auto object-contain drop-shadow-md" />
         </motion.div>
 
         {/* Title & Version */}
         <div className="flex items-center space-x-2.5">
           <h1 className="font-bold text-base text-text-primary tracking-tight">
-            Compilify
+            BSPI CodeLab
           </h1>
           <span className="text-2xs font-semibold tracking-wider uppercase bg-brand-500/10 text-brand-400 border border-brand-500/15 px-2 py-0.5 rounded-full">
             IDE v1.0
